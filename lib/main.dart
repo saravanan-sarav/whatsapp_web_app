@@ -29,14 +29,15 @@ class WhatsAppWebApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return BlocProvider(
       create: (context) => SettingsBloc(),
-      child: BlocBuilder<SettingsBloc, SettingsState>(
-        builder: (context, state) {
+      child: BlocSelector<SettingsBloc, SettingsState, ThemeMode>(
+        selector: (state) => state.themeMode,
+        builder: (context, themeMode) {
           return MaterialApp(
             title: 'WhatsApp Web Mobile',
             debugShowCheckedModeBanner: false,
             theme: AppTheme.lightTheme,
             darkTheme: AppTheme.darkTheme,
-            themeMode: state.themeMode, // This is crucial for theme switching
+            themeMode: themeMode,
             home: const WhatsAppWebView(),
           );
         },
