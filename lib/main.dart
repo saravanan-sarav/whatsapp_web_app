@@ -6,9 +6,11 @@ import 'logic/bloc/settings_bloc.dart';
 import 'ui/screens/whatsapp_webview.dart';
 
 void main() {
+  // Required for accessing platform channels before runApp
   WidgetsFlutterBinding.ensureInitialized();
   
-  // Lock orientation to portrait if preferred, or allow both
+  // Set preferred orientations. We support landscape for a better 
+  // desktop viewing experience on tablets/large phones.
   SystemChrome.setPreferredOrientations([
     DeviceOrientation.portraitUp,
     DeviceOrientation.landscapeLeft,
@@ -18,6 +20,8 @@ void main() {
   runApp(const WhatsAppWebApp());
 }
 
+/// The root widget of the application.
+/// It sets up the global [SettingsBloc] and configures the [MaterialApp].
 class WhatsAppWebApp extends StatelessWidget {
   const WhatsAppWebApp({super.key});
 
@@ -25,20 +29,17 @@ class WhatsAppWebApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return BlocProvider(
       create: (context) => SettingsBloc(),
-      child: MaterialApp(
-        title: 'WhatsApp Web Mobile',
-        debugShowCheckedModeBanner: false,
-        theme: AppTheme.lightTheme,
-        darkTheme: AppTheme.darkTheme,
-        // Using Builder here ensures that we are watching the state *inside* MaterialApp
-        home: Builder(
-          builder: (context) {
-            // This watch will only rebuild the home widget when state changes,
-            // not the entire MaterialApp.
-            context.watch<SettingsBloc>(); 
-            return const WhatsAppWebView();
-          },
-        ),
+      child: BlocBuilder<SettingsBloc, SettingsState>(
+        builder: (context, state) {
+          return MaterialApp(
+            title: 'WhatsApp Web Mobile',
+            debugShowCheckedModeBanner: false,
+            theme: AppTheme.lightTheme,
+            darkTheme: AppTheme.darkTheme,
+            themeMode: state.themeMode, // This is crucial for theme switching
+            home: const WhatsAppWebView(),
+          );
+        },
       ),
     );
   }

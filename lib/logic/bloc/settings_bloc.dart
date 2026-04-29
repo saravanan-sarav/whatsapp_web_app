@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:equatable/equatable.dart';
 
 // Events
+/// Base class for all settings-related events.
 abstract class SettingsEvent extends Equatable {
   const SettingsEvent();
 
@@ -10,16 +11,25 @@ abstract class SettingsEvent extends Equatable {
   List<Object?> get props => [];
 }
 
+/// Toggles between Light and Dark mode.
 class ToggleTheme extends SettingsEvent {}
 
+/// Toggles whether the virtual keyboard is allowed to pop up.
 class ToggleKeyboard extends SettingsEvent {}
 
+/// Toggles the horizontal scroll lock in the WebView.
 class ToggleScrollLock extends SettingsEvent {}
 
 // State
+/// Represents the current configuration of the application.
 class SettingsState extends Equatable {
+  /// The current theme (light/dark/system).
   final ThemeMode themeMode;
+  
+  /// Whether the WebView allows the OS keyboard to be displayed.
   final bool isKeyboardEnabled;
+  
+  /// Whether the WebView prevents horizontal scrolling.
   final bool isScrollLocked;
 
   const SettingsState({
@@ -53,6 +63,9 @@ class SettingsState extends Equatable {
 }
 
 // Bloc
+/// Manages global application settings and state.
+/// This Bloc handles theme switching and WebView-specific UX toggles
+/// like keyboard restrictions and scroll locking.
 class SettingsBloc extends Bloc<SettingsEvent, SettingsState> {
   SettingsBloc() : super(SettingsState.initial()) {
     on<ToggleTheme>((event, emit) {

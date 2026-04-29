@@ -4,6 +4,9 @@ import 'package:webview_flutter/webview_flutter.dart';
 import '../../logic/bloc/settings_bloc.dart';
 import '../widgets/app_drawer.dart';
 
+/// A screen that hosts the WhatsApp Web interface using a [WebViewWidget].
+/// It handles complex interactions like forcing desktop layout, managing
+/// horizontal scroll locking, and controlling virtual keyboard visibility.
 class WhatsAppWebView extends StatefulWidget {
   const WhatsAppWebView({super.key});
 
@@ -22,14 +25,17 @@ class _WhatsAppWebViewState extends State<WhatsAppWebView> {
     _initializeController();
   }
 
+  /// Initializes the [WebViewController] with specific desktop settings.
   void _initializeController() {
     if (_controller != null) return;
 
-    // Standard Desktop User-Agent
+    // We use a standard Windows Chrome User-Agent to ensure WhatsApp Web 
+    // serves the full desktop version instead of the mobile redirect.
     const String desktopUserAgent =
         'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36';
 
-    // WhatsApp Web specific language URL pattern
+    // Forcing the 'en' path parameter and Accept-Language header helps 
+    // keep the interface in English regardless of the user's location.
     const String langCode = 'en';
     final String initialUrl = 'https://web.whatsapp.com/$langCode';
 
@@ -52,8 +58,9 @@ class _WhatsAppWebViewState extends State<WhatsAppWebView> {
                 _hasLoadedOnce = true;
               });
 
-              // Adding a small delay prevents the WebView from
-              // re-rendering too aggressively and triggering a reload.
+              // We inject JS after the page finishes loading.
+              // A small delay (300ms) ensures the DOM is stable enough 
+              // to receive our style overrides and event listeners.
               Future.delayed(const Duration(milliseconds: 300), () {
                 if (mounted) {
                   _applyDesktopLayout();
@@ -71,17 +78,20 @@ class _WhatsAppWebViewState extends State<WhatsAppWebView> {
       );
   }
 
+  /// Injects JavaScript to simulate a desktop environment.
+  /// 1. Overrides navigator.language to force English.
+  /// 2. Sets a static viewport width (1280px) to prevent mobile scaling.
+  /// 3. Forces a minimum width on the body to maintain the multi-column layout.
   void _applyDesktopLayout() {
-    // Force a wider layout and English language
     _controller?.runJavaScript('''
       (function() {
-        // 1. Force English via Navigator
+        // Force English via Navigator API
         try {
           Object.defineProperty(navigator, 'language', { get: function() { return 'en-US'; } });
           Object.defineProperty(navigator, 'languages', { get: function() { return ['en-US', 'en']; } });
         } catch (e) {}
 
-        // 2. Viewport setup
+        // Set viewport to desktop width
         var meta = document.querySelector('meta[name="viewport"]');
         if (!meta) {
           meta = document.createElement('meta');
@@ -90,7 +100,7 @@ class _WhatsAppWebViewState extends State<WhatsAppWebView> {
         }
         meta.content = "width=1280, initial-scale=1.0, maximum-scale=1.0, user-scalable=no";
 
-        // 2. CSS Force Width
+        // Force minimum width on application container
         var style = document.getElementById('force-width-style');
         if (!style) {
           style = document.createElement('style');
@@ -113,6 +123,9 @@ class _WhatsAppWebViewState extends State<WhatsAppWebView> {
     ''');
   }
 
+  /// Manages the visibility of the virtual keyboard.
+  /// If disabled, it blurs any active input element and intercepts focus events 
+  /// to prevent the OS keyboard from popping up during navigation.
   void _applyKeyboardRestriction() {
     final state = context.read<SettingsBloc>().state;
     final bool disabled = !state.isKeyboardEnabled;
@@ -139,6 +152,10 @@ class _WhatsAppWebViewState extends State<WhatsAppWebView> {
     ''');
   }
 
+  /// Locks the horizontal scroll to prevent horizontal jitter.
+  /// 1. Sets overscroll-behavior to none to stop "rubber-banding".
+  /// 2. Restricts touch-action to vertical panning only.
+  /// 3. Adds a high-frequency scroll listener to snap back to X=0 if moved.
   void _applyScrollLock() {
     final state = context.read<SettingsBloc>().state;
     final bool locked = state.isScrollLocked;
@@ -149,15 +166,15 @@ class _WhatsAppWebViewState extends State<WhatsAppWebView> {
         if (window.isScrollLocked) {
           window.lockedX = window.scrollX;
           
-          // 1. Disable horizontal "Rubber Band" bounce effect
+          // Disable horizontal bounce/overscroll
           document.documentElement.style.overscrollBehaviorX = 'none';
           document.body.style.overscrollBehaviorX = 'none';
           
-          // 2. Disable horizontal touch panning
+          // Restrict touch interactions to vertical only
           document.documentElement.style.touchAction = 'pan-y';
           document.body.style.touchAction = 'pan-y';
 
-          // 3. High-frequency scroll correction
+          // Force snap-back to original horizontal position
           if (!window.scrollLockHandlerSet) {
             window.scrollLockHandlerSet = true;
             window.addEventListener('scroll', function() {
@@ -169,7 +186,7 @@ class _WhatsAppWebViewState extends State<WhatsAppWebView> {
             }, { passive: true });
           }
         } else {
-          // Restore defaults
+          // Restore default browser behavior
           document.documentElement.style.overscrollBehaviorX = 'auto';
           document.body.style.overscrollBehaviorX = 'auto';
           document.documentElement.style.touchAction = 'auto';

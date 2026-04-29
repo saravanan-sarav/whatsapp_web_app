@@ -4,6 +4,8 @@ import 'package:package_info_plus/package_info_plus.dart';
 import '../../logic/bloc/settings_bloc.dart';
 import '../../core/theme/app_theme.dart';
 
+/// The main navigation drawer for the application.
+/// It provides access to theme toggles, about information, and version details.
 class AppDrawer extends StatelessWidget {
   const AppDrawer({super.key});
 
@@ -44,6 +46,7 @@ class AppDrawer extends StatelessWidget {
     );
   }
 
+  /// Builds the top section of the drawer with branding and gradients.
   Widget _buildHeader(BuildContext context) {
     final theme = Theme.of(context);
     return Container(
@@ -106,6 +109,7 @@ class AppDrawer extends StatelessWidget {
     );
   }
 
+  /// Builds a toggle switch for switching between light and dark themes.
   Widget _buildThemeToggle(BuildContext context) {
     return BlocBuilder<SettingsBloc, SettingsState>(
       builder: (context, state) {
@@ -123,6 +127,7 @@ class AppDrawer extends StatelessWidget {
     );
   }
 
+  /// Displays the current application version and build number at the bottom.
   Widget _buildVersionInfo() {
     return FutureBuilder<PackageInfo>(
       future: PackageInfo.fromPlatform(),
